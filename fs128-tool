@@ -32,7 +32,7 @@ def fail(text: str) -> None:
 class Filesystem:
     """Create a FS/128 filesystem image."""
     
-    def __init__(self):
+    def __init__(self) -> None:
         self.image = bytearray(65536)
         
         for i in range(LAST_METADATA_SECTOR+1):
@@ -52,8 +52,9 @@ class Filesystem:
             if not self.is_used(i): return i
         raise DiskFullError("not enough space left to allocate more sectors")
         
-    def add_file(self, filename: str, content: bytearray) -> None:
+    def add_file(self, filename: str, content: bytearray) -> list[int]:
         sector_idx = self.get_free()
+        sectors = [sector_idx]
         
         if self.file_table_end > sector(5) - len(filename) - 3:
             raise DiskFullError("not enough space left to add more files")
@@ -70,15 +71,18 @@ class Filesystem:
         byte_in_sector = 0
         self.mark_used(sector_idx)
         for byte in content:
-            if byte_in_sector == 255:
+            if byte_in_sector == NEXT_SECTOR_LINK_POSTION:
                 byte_in_sector = 0
                 new_sector = self.get_free()
-                self.image[sector(sector_idx) + 255] = new_sector
+                self.image[sector(sector_idx) + NEXT_SECTOR_LINK_POSTION] = new_sector
                 self.mark_used(new_sector)
+                sectors.append(new_sector)
                 sector_idx = new_sector
             self.image[sector(sector_idx) + byte_in_sector] = byte
             byte_in_sector += 1
-        self.image[sector(sector_idx) + 255] = FILE_CHAIN_END
+        self.image[sector(sector_idx) + NEXT_SECTOR_LINK_POSTION] = FILE_CHAIN_END
+        
+        return sectors
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -108,6 +112,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="print full traceback information"
     )
+    
+    parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="print which sectors files are being "
+    )
 
     parser.add_argument(
         "files",
@@ -130,13 +140,15 @@ def main(args: argparse.Namespace) -> None:
                                             "256 bytes")
             fs.image[:SECTOR_SIZE] = data
         
-    for f in args.files:
-        if not os.path.exists(f):
-            fail(f"{f}: no such file or directory")
-        name = os.path.basename(f)
-        with open(f, "rb") as f:
+    for path in args.files:
+        if not os.path.exists(path):
+            fail(f"{path}: no such file or directory")
+        name = os.path.basename(path)
+        with open(path, "rb") as f:
             data = f.read()
-        fs.add_file(name, data)
+        sectors = ", ".join(str(s) for s in fs.add_file(name, data))
+        if args.verbose:
+            print(f"fs128-tool: {path}: {sectors}", file=sys.stderr)
     
     if args.stdout:
         sys.stdout.buffer.write(fs.image)
