@@ -5,11 +5,25 @@ import argparse
 import sys
 import os
 
+FILE_TABLE_END = 0x11
+FILENAME_TERMINATOR = 0x00
+
+NEXT_SECTOR_LINK_POSTION = 255
+SECTOR_SIZE = 256
+SECTOR_COUNT = 256
+
+FILE_CHAIN_END = 0x00
+
+FREE_BYTE = 0x00
+USED_BYTE = 0xff
+
+LAST_METADATA_SECTOR = 5
+
 class DiskFullError(Exception): ...
 class BootSectorTooBigError(Exception): ...
 
 def sector(num: int) -> int:
-    return 256 * num
+    return SECTOR_SIZE * num
 
 def fail(text: str) -> None:
     print("\x1b[31m" + "fs128-tool: " + text + "\x1b[0m", file=sys.stderr)
@@ -21,20 +35,20 @@ class Filesystem:
     def __init__(self):
         self.image = bytearray(65536)
         
-        for i in range(6):
+        for i in range(LAST_METADATA_SECTOR+1):
             self.mark_used(i)
             
-        self.image[sector(2)] = 0x11
+        self.image[sector(2)] = FILE_TABLE_END
         self.file_table_end = sector(2)
         
     def is_used(self, sector_idx: int) -> int:
-        return self.image[sector(1) + sector_idx] == 0xff
+        return self.image[sector(1) + sector_idx] == USED_BYTE
     def mark_used(self, sector_idx: int) -> int:
-        self.image[sector(1) + sector_idx] = 0xff
+        self.image[sector(1) + sector_idx] = USED_BYTE
     def mark_free(self, sector_idx: int) -> int:
-        self.image[sector(1) + sector_idx] = 0x00
+        self.image[sector(1) + sector_idx] = FREE_BYTE
     def get_free(self) -> int:
-        for i in range(6, 256):
+        for i in range(LAST_METADATA_SECTOR+1, SECTOR_COUNT):
             if not self.is_used(i): return i
         raise DiskFullError("not enough space left to allocate more sectors")
         
@@ -47,11 +61,11 @@ class Filesystem:
         for ch in filename:
             self.image[self.file_table_end] = ord(ch) & 0xff
             self.file_table_end += 1
-        self.image[self.file_table_end] = 0x00
+        self.image[self.file_table_end] = FILENAME_TERMINATOR
         self.file_table_end += 1
         self.image[self.file_table_end] = sector_idx
         self.file_table_end += 1
-        self.image[self.file_table_end] = 0x11
+        self.image[self.file_table_end] = FILE_TABLE_END
         
         byte_in_sector = 0
         self.mark_used(sector_idx)
@@ -64,7 +78,7 @@ class Filesystem:
                 sector_idx = new_sector
             self.image[sector(sector_idx) + byte_in_sector] = byte
             byte_in_sector += 1
-        self.image[sector(sector_idx) + 255] = 0x00
+        self.image[sector(sector_idx) + 255] = FILE_CHAIN_END
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -111,10 +125,10 @@ def main(args: argparse.Namespace) -> None:
             raise FileNotFoundError(f"{args.boot}: no such file or directory")
         with open(args.boot, "rb") as f:
             data = f.read()
-            if len(data) > 256:
+            if len(data) > SECTOR_SIZE:
                 raise BootSectorTooBigError("boot sector binary is larger than "
                                             "256 bytes")
-            fs.image[:256] = data
+            fs.image[:SECTOR_SIZE] = data
         
     for f in args.files:
         if not os.path.exists(f):
