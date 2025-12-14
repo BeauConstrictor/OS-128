@@ -74,7 +74,6 @@ def parse_args() -> argparse.Namespace:
     
     parser.add_argument(
         "-b", "--boot",
-        required=True,
         help="boot sector binary"
     )
     
@@ -107,14 +106,15 @@ def parse_args() -> argparse.Namespace:
 def main(args: argparse.Namespace) -> None:
     fs = Filesystem()
     
-    if not os.path.exists(args.boot):
-        raise FileNotFoundError(f"{args.boot}: no such file or directory")
-    with open(args.boot, "rb") as f:
-        data = f.read()
-        if len(data) > 256:
-            raise BootSectorTooBigError("boot sector binary is larger than 256 "
-                                        "bytes")
-        fs.image[:256] = data
+    if args.boot:
+        if not os.path.exists(args.boot):
+            raise FileNotFoundError(f"{args.boot}: no such file or directory")
+        with open(args.boot, "rb") as f:
+            data = f.read()
+            if len(data) > 256:
+                raise BootSectorTooBigError("boot sector binary is larger than "
+                                            "256 bytes")
+            fs.image[:256] = data
         
     for f in args.files:
         if not os.path.exists(f):
