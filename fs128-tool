@@ -38,8 +38,8 @@ class Filesystem:
         for i in range(LAST_METADATA_SECTOR+1):
             self.mark_used(i)
             
-        self.image[sector(2)] = FILE_TABLE_END
         self.file_table_end = sector(2)
+        self.image[self.file_table_end] = FILE_TABLE_END
         
     def is_used(self, sector_idx: int) -> int:
         return self.image[sector(1) + sector_idx] == USED_BYTE
@@ -138,7 +138,7 @@ def main(args: argparse.Namespace) -> None:
             if len(data) > SECTOR_SIZE:
                 raise BootSectorTooBigError("boot sector binary is larger than "
                                             "256 bytes")
-            fs.image[:SECTOR_SIZE] = data
+            fs.image[:SECTOR_SIZE] = data.ljust(SECTOR_SIZE, b'\x00')
         
     for path in args.files:
         if not os.path.exists(path):
