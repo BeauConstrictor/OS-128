@@ -1,6 +1,6 @@
-# OZDOS/128
+# OS/128
 
-OZDOS/128 is a disk operating system for the [Ozpex 128](https://github.com/BeauConstrictor/Ozpex-128) computer architecture.
+OS/128 is a disk operating system for the [Ozpex 128](https://github.com/BeauConstrictor/Ozpex-128) computer architecture.
 
 The name stands for:
 
