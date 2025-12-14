@@ -62,7 +62,7 @@ _load_kernel_done:
 
 ; check the the first 6 sectors are marked as 'in use' ($FF)
 verify_fs:
-  lda #0
+  lda #1
   sta DEVI_SECTOR
   ldx #0
 verify_fs_loop:
