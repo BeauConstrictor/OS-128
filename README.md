@@ -2,10 +2,6 @@
 
 OS/128 is a disk operating system for the [Ozpex 128](https://github.com/BeauConstrictor/Ozpex-128) computer architecture.
 
-The name stands for:
-
-> OZpex Operating System for ozpex 128
-
 This is an operating system whose kernel exclusively executes Forth source files, which means programs are JIT compiled, so the machine code can be specifically optimised for the host computer's hardware configuration.
 
 ## Boot Process
