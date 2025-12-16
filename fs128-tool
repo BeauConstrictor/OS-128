@@ -5,14 +5,12 @@ import argparse
 import sys
 import os
 
-FILE_TABLE_END = 0x11
-FILENAME_TERMINATOR = 0x00
-
 NEXT_SECTOR_LINK_POSTION = 255
 SECTOR_SIZE = 256
 SECTOR_COUNT = 256
 
 FILE_CHAIN_END = 0x00
+FILE_ENTRY_SIZE = 16
 
 FREE_BYTE = 0x00
 USED_BYTE = 0xff
@@ -33,13 +31,12 @@ class Filesystem:
     """Create a FS/128 filesystem image."""
     
     def __init__(self) -> None:
-        self.image = bytearray(65536)
+        self.image = bytearray(SECTOR_SIZE * SECTOR_COUNT)
         
         for i in range(LAST_METADATA_SECTOR+1):
             self.mark_used(i)
             
         self.file_table_end = sector(2)
-        self.image[self.file_table_end] = FILE_TABLE_END
         
     def is_used(self, sector_idx: int) -> int:
         return self.image[sector(1) + sector_idx] == USED_BYTE
@@ -56,17 +53,14 @@ class Filesystem:
         sector_idx = self.get_free()
         sectors = [sector_idx]
         
-        if self.file_table_end > sector(5) - len(filename) - 3:
+        if self.file_table_end > sector(5) - FILE_ENTRY_SIZE:
             raise DiskFullError("not enough space left to add more files")
         
-        for ch in filename:
-            self.image[self.file_table_end] = ord(ch) & 0xff
+        for ch in filename.encode('ascii', errors="strict")[:14].ljust(15, b'\0'):
+            self.image[self.file_table_end] = ch
             self.file_table_end += 1
-        self.image[self.file_table_end] = FILENAME_TERMINATOR
-        self.file_table_end += 1
         self.image[self.file_table_end] = sector_idx
         self.file_table_end += 1
-        self.image[self.file_table_end] = FILE_TABLE_END
         
         byte_in_sector = 0
         self.mark_used(sector_idx)
