@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+set -e
+
+mkdir -p ./temp/
+
+cp ./distro/* ./temp/
+rm ./temp/bootloader.asm
+rm ./temp/kernel.asm
+
+./vasm6502_oldstyle -esc -dotdir -Fbin ./distro/bootloader.asm -o ./bin/bootloader
+./vasm6502_oldstyle -esc -dotdir -Fbin ./distro/kernel.asm -o ./bin/kernel
+
+set -- ./temp/*
+[ -e "$1" ] || set --
+./fs128-tool ./bin/kernel "$@" -b ./bin/bootloader -o ./bin/distro
+
+rm -rf ./temp/
