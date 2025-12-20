@@ -1,4 +1,0 @@
-This file contains explains the meaning of the various kernel panic codes.
-
-$00:
-    - Some invalid hex characters were used.

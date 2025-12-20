@@ -125,8 +125,7 @@ _get_nibble_digit:
   sbc #"0"
   rts
 _get_nibble_fail:
-  lda #$00
-  jmp panic
+  jsr panic
 
 ; expect two keys and return (in a) the value of a byte (2 hex chars)
 ; modifies: a (duh)
@@ -146,15 +145,15 @@ get_byte:
   rts
 
 ; general error handling, a placeholder before a better error is in place
-; expects: an error code in a
 ; modifies: a
 panic:
-  pha
   lda #<panic_msg_start
   sta PRINT
   lda #>panic_msg_start
   sta PRINT+1
   jsr print
+  pla
+  jsr hex_byte
   pla
   jsr hex_byte
   lda #<panic_msg_end
@@ -171,9 +170,9 @@ _panic_wait:
   jmp ($fffc)
 
 panic_msg_start:
-  .byte "kernel panic $", 0
+  .byte "kernel panic: $", 0
 panic_msg_end:
-  .byte " - see panic.txt for details.\n"
+  .byte ": see panic.txt for details.\n"
   .byte "press any key to reboot.", 0
 
   .endif

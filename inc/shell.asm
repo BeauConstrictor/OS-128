@@ -1,10 +1,6 @@
     .ifndef SHELL_DEFD
 SHELL_DEFD = 1
 
-  .include "../inc/globals.asm"
-  .include "../inc/io.asm"
-  .include "../inc/forth.asm"
-
 main:
   lda #0
   sta dstack_top
@@ -25,3 +21,7 @@ welcome_msg:
   .byte "**** OS/128 Shell ****\n    (Kernel 0.0.0)\n\n", 0
 
   .endif
+
+  .include "../inc/globals.asm"
+  .include "../inc/io.asm"
+  .include "../inc/forth.asm"

@@ -17,7 +17,7 @@ ROOT_DEVICE =   $00 ; 1 B ; the device containing the os
 PRINT       =   $01 ; 2 B ; the pointer to null-terminated string to print
 LOAD_PTR    =   $03 ; 2 B ; the pointer where we are loading to kernel to
 
-KERNEL_ADDR = $0400
+KERNEL_ADDR = $300
 
   .org $0200
 
@@ -105,5 +105,5 @@ no_fs_found_msg:
 
 ; ------------------ ;
 
-  .org $03ff
+  .org $02fe
   .byte $b007ab1e
