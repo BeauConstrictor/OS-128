@@ -105,5 +105,5 @@ no_fs_found_msg:
 
 ; ------------------ ;
 
-  .org $02fe
-  .byte $b007ab1e
+  .org $02ff
+  .byte $bb
