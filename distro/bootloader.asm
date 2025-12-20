@@ -104,3 +104,6 @@ no_fs_found_msg:
   .byte "No filesystem found on this disk.", 0
 
 ; ------------------ ;
+
+  .org $03ff
+  .byte $b007ab1e
